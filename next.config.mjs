@@ -1,16 +1,10 @@
-import type { NextConfig } from "next";
+// Plain .mjs (not .ts): Hostinger wraps this file before building, and its wrapper fails to
+// import a TypeScript config when Next falls back to WASM bindings.
 
-const nextConfig: NextConfig = {
+/** @type {import("next").NextConfig} */
+const nextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
-  turbopack: {
-    rules: {
-      "*.css": {
-        loaders: ["@tailwindcss/turbopack"],
-        as: "*.css",
-      },
-    },
-  },
   async headers() {
     return [
       {
