@@ -33,13 +33,26 @@ export function migrate(db: Db): void {
 
 let instance: Db | null = null;
 
-/** Process-wide database. Path from DB_PATH, default ./data/fatuescacs.db. */
+/**
+ * DB_PATH, or ./data/fatuescacs.db outside production. Production requires DB_PATH: hosts
+ * that redeploy into a fresh folder (e.g. Hostinger) would otherwise silently drop the data.
+ */
+export function dbPath(env: Partial<Record<string, string>>): string {
+  if (env.DB_PATH) return env.DB_PATH;
+  if (env.NODE_ENV === "production") {
+    throw new Error(
+      "DB_PATH no está definido. En producción indica la ruta del fichero SQLite, " +
+        "fuera de la carpeta de despliegue (p. ej. /home/<usuario>/fatuescacs-data/fatuescacs.db).",
+    );
+  }
+  return "data/fatuescacs.db";
+}
+
+/** Process-wide database at dbPath(process.env). */
 export function getDb(): Db {
   if (!instance) {
     // The DB file lives outside the build: tell Turbopack not to trace it.
-    instance = openDb(
-      resolve(/*turbopackIgnore: true*/ process.env.DB_PATH ?? "data/fatuescacs.db"),
-    );
+    instance = openDb(resolve(/*turbopackIgnore: true*/ dbPath(process.env)));
   }
   return instance;
 }

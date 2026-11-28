@@ -22,7 +22,7 @@ import {
   verifySecret,
 } from "@/server/auth";
 import { DatabaseSync } from "node:sqlite";
-import { migrate, openDb, type Db } from "@/server/db";
+import { dbPath, migrate, openDb, type Db } from "@/server/db";
 import { MIGRATIONS } from "@/server/migrations";
 
 let db: Db;
@@ -208,5 +208,19 @@ describe("analyses", () => {
     const broken = evals.map((e, i) => (i === 3 ? { ...e, best: "drop table" } : e));
     expect(bad({ evals: broken })).toThrow(ValidationError);
     expect(() => saveAnalysis(db, a.user.id, null)).toThrow(ValidationError);
+  });
+});
+
+describe("dbPath", () => {
+  it("uses DB_PATH when set", () => {
+    expect(dbPath({ DB_PATH: "/srv/x.db", NODE_ENV: "production" })).toBe("/srv/x.db");
+  });
+  it("defaults to data/ outside production", () => {
+    expect(dbPath({ NODE_ENV: "development" })).toBe("data/fatuescacs.db");
+    expect(dbPath({})).toBe("data/fatuescacs.db");
+  });
+  it("refuses to guess in production", () => {
+    expect(() => dbPath({ NODE_ENV: "production" })).toThrow(/DB_PATH/);
+    expect(() => dbPath({ NODE_ENV: "production", DB_PATH: "" })).toThrow(/DB_PATH/);
   });
 });

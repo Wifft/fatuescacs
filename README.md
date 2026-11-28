@@ -6,7 +6,7 @@ Aplicación web que analiza tus partidas de ajedrez con Stockfish y te explica d
 
 ## Requisitos
 
-- Node.js 26 (ver `.nvmrc`)
+- Node.js 24 o superior (ver `.nvmrc`; la CI y producción usan 24)
 - pnpm 10 (`npm i -g pnpm@10`)
 
 ## Arrancar el proyecto
@@ -20,14 +20,33 @@ Abre <http://localhost:3000>, pega una partida y pulsa «Analizar», o importa t
 
 ## Datos y configuración
 
-Las cuentas y el historial se guardan en un fichero SQLite (`node:sqlite`, incluido en Node 26; sin servicios externos). El servidor debe ejecutarse como un proceso Node persistente con disco escribible.
+Las cuentas y el historial se guardan en un fichero SQLite (`node:sqlite`, incluido en Node 24; sin servicios externos). El servidor debe ejecutarse como un proceso Node persistente con disco escribible.
 
-| Variable           | Por defecto          | Para qué                                                               |
-| ------------------ | -------------------- | ---------------------------------------------------------------------- |
-| `DB_PATH`          | `data/fatuescacs.db` | Ruta del fichero SQLite (se crea solo, con sus migraciones)            |
-| `INSECURE_COOKIES` | —                    | `1` para servir la build de producción por HTTP sin TLS (solo pruebas) |
+| Variable           | Por defecto          | Para qué                                                                                                               |
+| ------------------ | -------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `DB_PATH`          | `data/fatuescacs.db` | Ruta del fichero SQLite (se crea solo, con sus migraciones). **Obligatoria en producción**: sin ella la app no arranca |
+| `INSECURE_COOKIES` | —                    | `1` para servir la build de producción por HTTP sin TLS (solo pruebas)                                                 |
 
 Se guardan nombres de usuario, hashes de contraseña (scrypt) y los análisis que cada usuario decide guardar. No se guardan emails.
+
+## Desplegar en Hostinger (hosting Node.js)
+
+Necesita un plan con aplicaciones Node.js (Business o Cloud). En hPanel → _Websites_ → _Add website_ → _Node.js Apps_:
+
+1. **Origen:** conecta el repositorio de GitHub y la rama `main`. Cada push redespliega.
+2. **Ajustes de build:** tipo de aplicación `next`, Node **24**, gestor **pnpm** (se detecta por `pnpm-lock.yaml`), script de build `build`. Hostinger aplica `output: "standalone"` por su cuenta; no hay que tocar `next.config.ts`.
+3. **Variables de entorno** (antes del primer build):
+   - `DB_PATH=/home/<usuario>/fatuescacs-data/fatuescacs.db`
+   - **Fuera de `~/domains/<dominio>/`**: `hbuilds/` y `public_html/` se sobrescriben en cada despliegue, y una base guardada ahí se perdería. La carpeta se crea sola.
+4. **Despliega** y comprueba (la documentación de Hostinger no aclara estos puntos):
+   - [ ] `https://<dominio>/dev/engine` muestra `readyok` (el motor y los estáticos de `public/` se sirven).
+   - [ ] La portada carga con estilos (`.next/static` se sirve).
+   - [ ] Crear una cuenta funciona. Si falla con `forbidden-origin`, el proxy no reenvía `Host`/`X-Forwarded-Host` correctamente.
+   - [ ] Tras un redespliegue (push vacío), la cuenta sigue existiendo: `DB_PATH` está en una carpeta persistente.
+
+**Copias de seguridad:** por SSH, `sqlite3 "$DB_PATH" ".backup fatuescacs-$(date +%F).db"`. Si copias los ficheros a mano, copia también `-wal` y `-shm` (la base usa WAL).
+
+**Ten en cuenta:** Hostinger para el proceso cuando no hay tráfico y lo arranca con la siguiente visita (la primera tarda un poco más). El límite de intentos de login está en memoria y se reinicia en ese momento.
 
 ## Despliegue con Docker
 

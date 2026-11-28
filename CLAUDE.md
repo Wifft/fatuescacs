@@ -81,7 +81,7 @@ Analizador de partidas de ajedrez en el navegador. La especificación completa (
 
 - **Accesibilidad:** los textos con color de clase usan las variables `--c-*-text` (AA ≥ 4.5:1); las marcas usan `--c-*`. El tablero del análisis es `inert`, con una descripción textual (`lib/chess/describe.ts`). En el entrenamiento, `usePieceLabels` da nombre a las piezas de react-chessboard y se puede escribir la jugada. Los formularios renderizados en el servidor quedan en `<fieldset disabled>` hasta hidratar (`useHydrated`). axe corre en `tests/e2e/a11y.spec.ts`.
 - **PWA:** `app/manifest.ts` y `public/sw.js`, escrito a mano. En los e2e el service worker está bloqueado, salvo en `pwa.spec.ts`.
-- **Licencias:** `src/generated/licenses.json` se genera en postinstall y prebuild (`scripts/build-licenses.mjs`).
+- **Licencias:** `src/generated/licenses.json` se genera en postinstall y en `build` (`scripts/build-licenses.mjs`).
 - **Multihilo descartado** (medido el 2026-11-27 con 82 posiciones a prof. 16, Snapdragon X de 12 núcleos):
   - build actual (1 hilo): 54,3 s;
   - build multihilo con 1 hilo: 48,1 s;
@@ -123,8 +123,13 @@ Analizador de partidas de ajedrez en el navegador. La especificación completa (
 
 - **Stack, cambio respecto a la spec original:** SQLite (`node:sqlite`) en lugar de Supabase, con cuentas de usuario y contraseña en vez de enlace mágico (decisión del usuario, 2026-11-27). El hosting tiene que ser un proceso Node persistente con disco.
 - Repo público en GitHub: `Wifft/fatuescacs`. CI en GitHub Actions (`.github/workflows/ci.yml`): lint, typecheck, unit, e2e.
-- **Sin Vercel** ni despliegues de preview (decisión del usuario, 2026-11-27). Hosting pendiente de decidir.
-- pnpm 10 (Node 26 ya no trae corepack; instalado con `npm i -g pnpm@10`). Node 26 en `.nvmrc`.
+- **Sin Vercel** ni despliegues de preview (decisión del usuario, 2026-11-27).
+- **Hosting: Hostinger, hosting Node.js gestionado** (decisión del usuario, 2026-11-28). Pasos en el README.
+  - Hostinger construye con `output: "standalone"` por su cuenta y redespliega en una carpeta nueva (`hbuilds/versions/<id>`), así que **`DB_PATH` es obligatoria en producción** (`dbPath()` en `server/db.ts` lanza error si falta) y tiene que apuntar fuera de `~/domains/`.
+  - No está documentado si ejecuta `postinstall`: por eso `build` copia el motor y genera las licencias él mismo.
+  - El proceso se para sin tráfico; el limitador de intentos en memoria se reinicia entonces.
+  - Pendiente de verificar en el primer despliegue: que se sirvan `public/` y `.next/static`, y que `Host`/`Origin` lleguen bien (checklist en el README).
+- pnpm 10 (instalado con `npm i -g pnpm@10`). **Node 24** en `.nvmrc` y `engines` (>=24): Hostinger solo ofrece hasta Node 24. No usar APIs de Node posteriores; `@types/node` está en 24 para que tsc lo impida.
 - Licencia GPL-3.0 (`LICENSE`). Dependencias de producción revisadas: todas compatibles.
 - Sin Google Fonts: pila de fuentes del sistema (evita red en build/tests).
 - **Presupuesto de bundle: 1 MB gzip** de JS inicial (decisión del usuario, 2026-11-27; antes 200 KB). Medido en fase 2: `/` 192 KB, `/analysis` 222 KB, `/import` 194 KB, `/cuenta` 179 KB, `/historial` 195 KB.
