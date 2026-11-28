@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Analizador de partidas: Next.js + SQLite (node:sqlite). Needs a persistent volume for /data.
-FROM node:26-slim AS base
+FROM node:24-slim AS base
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm i -g pnpm@10.34.9
 WORKDIR /app
