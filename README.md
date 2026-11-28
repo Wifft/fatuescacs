@@ -34,7 +34,7 @@ Se guardan nombres de usuario, hashes de contraseña (scrypt) y los análisis qu
 Necesita un plan con aplicaciones Node.js (Business o Cloud). En hPanel → _Websites_ → _Add website_ → _Node.js Apps_:
 
 1. **Origen:** conecta el repositorio de GitHub y la rama `main`. Cada push redespliega.
-2. **Ajustes de build:** tipo de aplicación `next`, Node **24**, gestor **pnpm** (se detecta por `pnpm-lock.yaml`), script de build `build`. Hostinger aplica `output: "standalone"` por su cuenta; no hay que tocar `next.config.ts`.
+2. **Ajustes de build:** tipo de aplicación `next`, Node **24**, gestor **pnpm** (se detecta por `pnpm-lock.yaml`), script de build `build`. Hostinger aplica `output: "standalone"` por su cuenta; no hay que tocar `next.config.mjs`.
 3. **Variables de entorno** (antes del primer build):
    - `DB_PATH=/home/<usuario>/fatuescacs-data/fatuescacs.db`
    - **Fuera de `~/domains/<dominio>/`**: `hbuilds/` y `public_html/` se sobrescriben en cada despliegue, y una base guardada ahí se perdería. La carpeta se crea sola.

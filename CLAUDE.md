@@ -116,7 +116,7 @@ Analizador de partidas de ajedrez en el navegador. La especificación completa (
 
 - Build principal: `/engine/stockfish-19-lite-single.js` (+ `.wasm`, 1,8 MB / 1,2 MB gzip). Fallback: `/engine/stockfish-19-asm.js` (modo lento).
 - El worker localiza su `.wasm` cambiando `.js` → `.wasm` en su propia URL (o el primer elemento del hash de la URL del worker).
-- `next.config.ts` fija `Content-Type: application/wasm` y `Cache-Control: max-age=86400` (los nombres no llevan hash; no usar `immutable`).
+- `next.config.mjs` fija `Content-Type: application/wasm` y `Cache-Control: max-age=86400` (los nombres no llevan hash; no usar `immutable`).
 - En Node (`scripts/record-golden.mts`): `require("stockfish")("lite-single", onLine)` con `processCommand`/`terminate`.
 
 ## Decisiones tomadas
@@ -128,6 +128,8 @@ Analizador de partidas de ajedrez en el navegador. La especificación completa (
   - Hostinger construye con `output: "standalone"` por su cuenta y redespliega en una carpeta nueva (`hbuilds/versions/<id>`), así que **`DB_PATH` es obligatoria en producción** (`dbPath()` en `server/db.ts` lanza error si falta) y tiene que apuntar fuera de `~/domains/`.
   - No está documentado si ejecuta `postinstall`: por eso `build` copia el motor y genera las licencias él mismo.
   - El proceso se para sin tráfico; el limitador de intentos en memoria se reinicia entonces.
+  - **Build con Webpack** (`next build --webpack`; `dev` sigue con Turbopack). Los servidores de Hostinger tienen glibc < 2.29: el binario nativo de SWC no carga, Next pasa a los bindings WASM y Turbopack exige nativos (2026-11-28). Por eso Tailwind va por PostCSS (`postcss.config.mjs`, `@tailwindcss/postcss`), que vale para los dos. Se reproduce en local con `NEXT_TEST_WASM=1 pnpm build` (descarga `@next/swc-wasm-nodejs`).
+  - **`next.config.mjs`, no `.ts`:** el envoltorio de Hostinger no conseguía importar la config en TypeScript (`ERR_MODULE_NOT_FOUND` de `<hash>.next.config`).
   - Pendiente de verificar en el primer despliegue: que se sirvan `public/` y `.next/static`, y que `Host`/`Origin` lleguen bien (checklist en el README).
 - pnpm 10 (instalado con `npm i -g pnpm@10`). **Node 24** en `.nvmrc` y `engines` (>=24): Hostinger solo ofrece hasta Node 24. No usar APIs de Node posteriores; `@types/node` está en 24 para que tsc lo impida.
 - Licencia GPL-3.0 (`LICENSE`). Dependencias de producción revisadas: todas compatibles.
